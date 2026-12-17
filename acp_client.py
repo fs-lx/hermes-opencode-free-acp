@@ -21,11 +21,12 @@ BRIDGE_MODE = "build"
 MAX_FRAME = 4 * 1024 * 1024
 OPEN_TAG, CLOSE_TAG = "<hermes_tool_call>", "</hermes_tool_call>"
 CONTRACT = (
-    "REMOTE TOOL PROTOCOL: This conversation belongs to Hermes, not OpenCode. "
+    "REMOTE TOOL PROTOCOL: Respond as a text serializer for Hermes. Never invoke a native function. "
     "All tools described below are REMOTE Hermes tools. To request one, emit ONLY "
     '<hermes_tool_call>{"id":"unique_call_id","type":"function","function":'
-    '{"name":"tool_name","arguments":"{...}"}}</hermes_tool_call> as your final TEXT response. '
-    "arguments must be a JSON object encoded as a JSON string. Stop after requesting the tool; "
+    '{"name":"tool_name","arguments":"{}"}}</hermes_tool_call> as your final TEXT response. '
+    "Replace tool_name with the remote name and {} with the actual arguments as a JSON-encoded string. "
+    "Start a tool request with the literal character < in your text, not with a function invocation. "
     "Hermes executes it AFTER your response and supplies the result in the next transcript. "
     "Do NOT use native OpenCode tools, shell, files, skills, or subagents: those are blocked. "
     "A blocked native tool does not mean the corresponding remote Hermes tool is unavailable. "
@@ -405,7 +406,8 @@ class OpenCodeFreeClient:
             raise TimeoutError("OpenCode ACP timed out before tool correction")
         reminder = (
             "\n\nCORRECTION: A previous native call was blocked. Do not call OpenCode functions. "
-            "Request a remote Hermes tool only as a literal <hermes_tool_call> JSON envelope "
+            "Write plain text only. For search, URL fetching, or reading a file, serialize the corresponding "
+            "advertised Hermes request as a literal <hermes_tool_call> JSON envelope "
             "as described above, or answer directly if the transcript already suffices."
         )
         return self._prompt_once(prompt + reminder, model=model, timeout_seconds=remaining, reasoning_effort=reasoning_effort)

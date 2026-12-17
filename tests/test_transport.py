@@ -25,6 +25,10 @@ def fake(scenario="normal"):
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_protocol_example_is_parseable(self):
+        sample = acp.CONTRACT.split(acp.OPEN_TAG, 1)[1].split(acp.CLOSE_TAG, 1)[0]
+        self.assertIsInstance(json.loads(json.loads(sample)["function"]["arguments"]), dict)
+
     def test_tool_round_trip(self):
         calls, text = acp.parse_tool_calls(envelope(), TOOLS)
         self.assertEqual(text, "")
@@ -158,10 +162,20 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(config["default_agent"], "build")
         self.assertNotIn("build", config.get("agents", {}))
 
+    def test_workspace_keeps_build_inventory_but_denies_execution(self):
+        # On v2.5.1 a blanket discovery ban broke even plain-text Free requests (429).
+        config = json.loads((ROOT / "workspace/opencode.json").read_text())
+        self.assertNotIn("permissions", config)
+        self.assertEqual([r for r in config["policies"] if r["action"] == "tool.use"],
+                         [{"action": "tool.use", "resource": "*", "effect": "deny"}])
+
     def test_no_private_hermes_imports(self):
         for path in ROOT.glob("*.py"):
             for node in ast.walk(ast.parse(path.read_text())):
                 if isinstance(node, ast.ImportFrom):
+                    if node.module == "agent.reasoning_effort" and path.name == "__init__.py":
+                        self.assertEqual([alias.name for alias in node.names], ["clamp_effort"])
+                        continue
                     self.assertFalse((node.module or "").startswith(("agent.", "hermes_cli.")), (path.name, node.module))
 
 
@@ -311,6 +325,14 @@ class StdioTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "selected function"):
             self.complete(self.use("pending-then-remote"), tools=tools,
                           tool_choice={"type": "function", "function": {"name": "other_tool"}})
+
+    def test_correction_propagates_quota_without_replaying_vendor_data(self):
+        item = self.use("pending-then-limit")
+        with self.assertRaises(acp.OpenCodeFreeLimitError) as caught:
+            self.complete(item, tools=TOOLS)
+        self.assertNotIn("PRIVATE", str(caught.exception))
+        self.assertEqual(caught.exception.status_code, 429)
+        self.assertEqual(item._processes, set())
 
     def test_empty_response_is_not_success(self):
         with self.assertRaisesRegex(RuntimeError, "no assistant text"):

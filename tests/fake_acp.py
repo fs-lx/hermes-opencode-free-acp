@@ -95,6 +95,8 @@ for line in sys.stdin:
             time.sleep(30)
         if SCENARIO == "exit":
             sys.exit(3)
+        if SCENARIO == "pending-then-limit":
+            SCENARIO = "free-limit" if "CORRECTION:" in request["params"]["prompt"][0]["text"] else "pending-then-remote"
         if SCENARIO in ("free-limit", "no-reset", "other-429", "internal", "wrong-status"):
             data = {"errorName": "provider.free-limit", "status": 429, "extra": "PRIVATE_DETAIL"}
             if SCENARIO == "free-limit":

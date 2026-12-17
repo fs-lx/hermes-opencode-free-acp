@@ -1,4 +1,8 @@
-# OpenCode Free ACP for Hermes
+# OpenCode Free ACP for Hermes — fs-lx fork
+
+Maintained independently from [cryptobredda’s MIT-licensed original](https://github.com/cryptobredda/hermes-opencode-free-acp). This fork integrates turn usage, structured quota errors, bounded pending-call recovery and per-model effort selection. Native tools remain blocked. A repeated native request still fails rather than executing outside Hermes.
+
+For updates, review `main` here and install a tested commit with `--ref <40-character SHA>`. The upstream catalog entry tracks a different repository.
 
 Use the **real OpenCode CLI over ACP** as a Hermes model provider, while **Hermes keeps its own tool loop and approvals**.
 
@@ -30,7 +34,7 @@ Native Linux, macOS and Windows CI passes the offline transport suite and real O
 Read the [security and privacy notes](#security-privacy-and-terms) first. Then install the public repository:
 
 ```sh
-hermes plugins install cryptobredda/hermes-opencode-free-acp --enable
+hermes plugins install fs-lx/hermes-opencode-free-acp --enable
 ```
 
 Select **OpenCode Free (ACP)** with `hermes model` or the Desktop model picker. To launch without changing the persistent default:
@@ -88,7 +92,7 @@ See [OpenCode's model/privacy notices](https://opencode.ai/v2/docs/console/model
 - ACP output is collected before it is returned. The OpenAI-shaped `stream=True` result is buffered, **not native token-by-token streaming**.
 - When OpenCode supplies consistent `session/prompt` usage, prompt tokens include cache reads and writes, and completion tokens include thinking. The detail fields identify those subsets. Missing or malformed usage stays **unknown** (`usage=None`); frontend zeros are not billing evidence. The bridge does not estimate cost.
 - Full transcripts are forwarded for each call; there is no persistent ACP session or guaranteed prompt-cache reuse. This adds process and prompt overhead.
-- DeepSeek V4.1 Flash Free (`low`, `high`, `max`) and Nemotron 3.5 Super VL Free (`none`, `minimal`, `low`, `medium`, `high`, `xhigh`) declare per-model reasoning levels. Only declared levels offered by the active CLI are sent. After setting effort, the CLI must reconfirm the selected free model, Build mode and requested effort before a prompt is sent. Other models, unavailable levels and unconfigured requests use the CLI default. No temperature/output-limit controls are advertised. The CLI/model's own settings apply.
+- DeepSeek V4.1 Flash Free (`low`, `high`, `max`) and Nemotron 3.5 Super VL Free (`none`, `minimal`, `low`, `medium`, `high`, `xhigh`) declare per-model reasoning levels. Only declared levels offered by the active CLI are sent. After setting effort, the CLI must reconfirm the selected free model, Build mode and requested effort before a prompt is sent. Hermes preferences are first clamped to a supported level. Other models, unavailable live levels and unconfigured requests use the CLI default. No temperature/output-limit controls are advertised. The CLI/model's own settings apply.
 - Tool calls use a text protocol, not native model function calling. Malformed, incomplete, unadvertised or conflicting calls fail rather than being executed.
 
 A structured `provider.free-limit` (HTTP 429) on `session/prompt` reports a sanitized allowance error and, when supplied, a retry delay. On Hermes versions with provider error classification, this is a non-retryable allowance failure for this turn. Hermes retains control of any configured fallbacks; this plugin adds none. A generic JSON-RPC error is not evidence of exhaustion.

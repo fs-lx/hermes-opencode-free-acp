@@ -29,12 +29,25 @@ class OpenCodeFreeProfile(ProviderProfile):
     def supported_reasoning_efforts(self, model):
         return REASONING_EFFORTS.get(model, ())
 
-    def build_api_kwargs_extras(self, *, model=None, reasoning_config=None, **context):
+    def build_api_kwargs_extras(self, *, reasoning_config=None, **context):
+        """Forward Hermes' selected effort to the ACP shim as a top-level kwarg.
+
+        The ACP session exposes ``effort`` as a per-model select, not the OpenAI
+        ``reasoning`` object. Clamp onto the levels this build advertises; ACP has
+        no "off" for every model, so ``none`` lands on the weakest real level.
+        """
+        effort = ""
         if isinstance(reasoning_config, dict):
-            effort = "none" if reasoning_config.get("enabled") is False else reasoning_config.get("effort")
-            if effort in self.supported_reasoning_efforts(model):
-                return {}, {"reasoning_effort": effort}
-        return {}, {}
+            effort = str(reasoning_config.get("effort") or "").strip().lower()
+            if reasoning_config.get("enabled") is False:
+                effort = "none"
+        levels = REASONING_EFFORTS.get(str(context.get("model") or "").strip())
+        if not effort or not levels:
+            return {}, {}
+        from agent.reasoning_effort import clamp_effort
+
+        clamped = clamp_effort(effort, levels)
+        return ({}, {"reasoning_effort": clamped}) if clamped else ({}, {})
 
     def get_model_context_length(self, model):
         return 131072 if model in FREE_MODELS else None

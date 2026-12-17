@@ -1,11 +1,11 @@
 manifest_version: 1
 name: opencode-free-acp
 kind: model-provider
-version: 0.4.0
+version: 0.4.1
 requires_hermes: ">=0.22.2"
 description: Real OpenCode ACP inference with Hermes-owned tools and curated free models
 author: cryptobredda
-homepage: https://github.com/cryptobredda/hermes-opencode-free-acp
+homepage: https://github.com/fs-lx/hermes-opencode-free-acp
 license: MIT
 tags: [opencode, acp, model-provider, free-models]
 capabilities:
